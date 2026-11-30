@@ -66,6 +66,32 @@ def test_validate_goldens_passes_strict_with_zero_warnings():
     assert report["warnings"] == []
 
 
+def test_validate_goldens_catches_nonexistent_source_session(tmp_path, monkeypatch):
+    import json
+    import evals.validate_goldens as vg
+
+    bad_golden = tmp_path / "bad_retriever.json"
+    bad_golden.write_text(
+        json.dumps([
+            {
+                "id": "g999",
+                "query": "What was covered in Session 99?",
+                "ideal_answer": "Placeholder.",
+                "source": "Session 99",
+            }
+        ]),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        vg,
+        "GOLDEN_SPECS",
+        {str(bad_golden): {"required": {"id", "query", "ideal_answer"}, "source_field": "source"}},
+    )
+    report = vg.validate_all(data_dir="data")
+    assert report["ok"] is True
+    assert any("Session 99" in w for w in report["warnings"])
+
+
 def test_small_talk_fast_path():
     assert match_small_talk("hi") is not None
     assert match_small_talk("how r u?") is not None

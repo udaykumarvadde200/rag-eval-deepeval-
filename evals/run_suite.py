@@ -46,7 +46,7 @@ from evals import (
     eval_ops,
 )
 from evals.metric_registry import rule_for
-from evals.validate_goldens import goldens_hash
+from evals.validate_goldens import goldens_hash, validate_all
 
 load_dotenv()
 
@@ -100,6 +100,17 @@ def _git_sha():
         return "unknown"
 
 
+def _git_dirty():
+    try:
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain"], text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        return bool(out)
+    except Exception:
+        return None
+
+
 def _prompt_hash():
     # Hash the generator prompt so a silent prompt edit shows up as a new hash.
     try:
@@ -113,6 +124,7 @@ def build_metadata(label):
     return {
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "git_sha": _git_sha(),
+        "git_dirty": _git_dirty(),
         "prompt_hash": _prompt_hash(),
         "goldens_hash": goldens_hash(),
         "label": label,          # human note: what change this snapshot represents
@@ -139,6 +151,14 @@ def run_suite(label="", quiet=False, full=False):
     """
     verbose = not quiet
     t_start = time.perf_counter()
+
+    golden_report = validate_all()
+    if not golden_report["ok"] or golden_report["warnings"]:
+        issues = golden_report["errors"] + golden_report["warnings"]
+        raise RuntimeError(
+            "Golden dataset validation failed before suite run:\n  - "
+            + "\n  - ".join(issues)
+        )
 
     # --- build ONCE, inject everywhere ---
     print("Building pipeline (once)...")
