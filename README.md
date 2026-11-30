@@ -6,6 +6,15 @@ A production-engineered, **100% local** Retrieval-Augmented Generation (RAG) sys
 
 ---
 
+## Key Measurable Impact (`baseline.json` → `candidate.json`)
+
+- **Migrated 100% of RAG & Eval stack to local inference** (`qwen2.5:7b` + `BAAI/bge-small-en-v1.5` + `ms-marco-MiniLM-L-6-v2`), cutting per-query inference & judge API cost to **$0.00** while maintaining **100.0% reliability** and **0% toxicity** (`1.0000` pass rate) within 6 GB VRAM (`num_ctx=4096`, sequential DeepEval execution).
+- **Improved Retriever Contextual Recall from `0.7756` → `0.8133` (`+3.8%`)** and **Pipeline Faithfulness from `0.7526` → `0.7659` (`+1.3%`)** while keeping all 21 regression gates green (**`VERDICT: PASS`**, `improved=4`, `flat=17`).
+- **Improved Application Correctness (G-Eval) from `0.8533` → `0.8600`** and **reduced End-to-End P95 Latency from `9.65 s` → `9.45 s`** (`TTFT P95 = 0.97 s`, passing both local SLOs).
+- **Added multi-turn STM query rewriting, PII-safe LTM, Supabase Auth (Email + Google OAuth), and per-user Voice (`faster-whisper`) + PDF/VTT uploads** with **zero regression** on the single-turn evaluation baseline (`prompt_hash=e0b95481305f`).
+
+---
+
 ## Highlights for Reviewers & Hiring Managers
 
 - **21-Metric Offline Regression Gate (`evals/run_suite.py` + `evals/compare.py`):** Evaluates Retriever, Isolated Generator, Pipeline RAG Triad, Application G-Eval (`Correctness`, `Completeness`, `Style`), Safety Gates (`Scope`, `Protected Leakage`, `PII Leakage`, `Toxicity`), and Operational SLOs (`P95 Latency`, `TTFT`, `Token Cost`, `Reliability`) against `baselines/baseline.json` with `2σ` judge-noise tolerances (`evals/metric_registry.py`).
