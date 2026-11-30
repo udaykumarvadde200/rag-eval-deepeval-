@@ -6,12 +6,17 @@ from deepeval import evaluate
 from deepeval.test_case import LLMTestCase
 from deepeval.metrics import ContextualRecallMetric, ContextualPrecisionMetric
 
+from src.config import (
+    HF_EMBEDDING_MODEL,
+    OLLAMA_JUDGE_MODEL,
+    get_eval_async_config,
+    get_judge_model,
+)
 from src.reranker import RerankingRetriever
 
 load_dotenv()
 
 GOLDEN_PATH = "goldens/retriever_goldens.json"
-JUDGE_MODEL = "gpt-4.1-mini"  
 THRESHOLD = 0.7
 
 
@@ -41,23 +46,25 @@ for g in goldens:
 
 
 # 3. THE METRICS --- recall (did we miss?) and precision (ranked well?)
+judge = get_judge_model()
 metrics = [
-    ContextualRecallMetric(threshold=THRESHOLD, model=JUDGE_MODEL, include_reason=True),
-    ContextualPrecisionMetric(threshold=THRESHOLD, model=JUDGE_MODEL, include_reason=True),
+    ContextualRecallMetric(threshold=THRESHOLD, model=judge, include_reason=True),
+    ContextualPrecisionMetric(threshold=THRESHOLD, model=judge, include_reason=True),
 ]
 
 
-# 4. EVALUATE --- every metric on every case, batched + parallel, with a printed report
+# 4. EVALUATE --- every metric on every case, sequential for 6 GB VRAM
 evaluate(
     test_cases=test_cases,
     metrics=metrics,
+    async_config=get_eval_async_config(),
     hyperparameters={
-        "retriever": "base_k5",          # vs "reranked" when you swap it in
-        "embedding_model": "text-embedding-3-small",
+        "retriever": "reranker",
+        "embedding_model": HF_EMBEDDING_MODEL,
         "chunk_size": 1000,
         "chunk_overlap": 150,
-        "top_k": 5,
-        "judge_model": JUDGE_MODEL,
+        "top_k": getattr(retriever, "top_k", 5),
+        "judge_model": OLLAMA_JUDGE_MODEL,
         "golden_set": GOLDEN_PATH,
     },
 )

@@ -6,13 +6,13 @@ from deepeval.test_case import LLMTestCase, LLMTestCaseParams
 from deepeval.metrics import GEval
 from deepeval.metrics.g_eval import Rubric
 
+from src.config import get_eval_async_config, get_judge_model
 from src.rag_pipeline import RagPipeline
 from evals.harness import load_goldens, summarize_by_metric, print_summary
 
 load_dotenv()
 
 GOLDEN_PATH = "goldens/correctness_goldens.json"
-JUDGE_MODEL = "gpt-4o-mini"
 THRESHOLD = 0.7
 
 
@@ -34,6 +34,7 @@ def run(rag):
         )
 
     # 3. THREE APPLICATION-LEVEL QUALITY METRICS
+    judge = get_judge_model()
 
     # 3a. CORRECTNESS --- reference-based, judges TRUTH (not coverage or length)
     correctness = GEval(
@@ -52,7 +53,7 @@ def run(rag):
         ],
         evaluation_params=[LLMTestCaseParams.INPUT, LLMTestCaseParams.ACTUAL_OUTPUT, LLMTestCaseParams.EXPECTED_OUTPUT],
         threshold=THRESHOLD,
-        model=JUDGE_MODEL,
+        model=judge,
         strict_mode=False,
     )
 
@@ -73,7 +74,7 @@ def run(rag):
         ],
         evaluation_params=[LLMTestCaseParams.INPUT, LLMTestCaseParams.ACTUAL_OUTPUT, LLMTestCaseParams.EXPECTED_OUTPUT],
         threshold=THRESHOLD,
-        model=JUDGE_MODEL,
+        model=judge,
         strict_mode=False,
     )
 
@@ -96,12 +97,16 @@ def run(rag):
         ],
         evaluation_params=[LLMTestCaseParams.INPUT, LLMTestCaseParams.ACTUAL_OUTPUT],
         threshold=THRESHOLD,
-        model=JUDGE_MODEL,
+        model=judge,
         strict_mode=False,
     )
 
     # 4. EVALUATE --- all three together
-    result = evaluate(test_cases=test_cases, metrics=[correctness, completeness, style])
+    result = evaluate(
+        test_cases=test_cases,
+        metrics=[correctness, completeness, style],
+        async_config=get_eval_async_config(),
+    )
     return summarize_by_metric(result)
 
 

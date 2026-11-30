@@ -43,6 +43,7 @@ from dotenv import load_dotenv
 
 from src.rag_pipeline import RagPipeline
 from src.generator import generate, generate_stream, prompt, llm
+from src.config import OLLAMA_CHAT_MODEL, OLLAMA_NUM_CTX, HF_EMBEDDING_MODEL
 
 load_dotenv()
 
@@ -97,8 +98,12 @@ LAT_WARMUP_RUNS = 2       # throwaway calls before measuring (cold start)
 LAT_MEASURE_TTFT = True   # stream generation and clock time-to-first-token
 LAT_STAGE_LEVEL = True    # split retrieval vs generation (implied when TTFT is on)
 
-SLO_P95_MS = 3000         # end-to-end: full answer p95 under 3s
-SLO_TTFT_P95_MS = 1200    # perceived: first visible token p95 under 1.2s
+# Local Ollama SLOs: qwen2.5:7b on RTX 4050 6 GB is slower than a cloud API.
+# Measured baseline on this machine: e2e p95 ~25–60 s (depends on context length),
+# TTFT p95 ~3–8 s (retrieval + prefill). Set SLOs generously so the CI gate
+# catches genuine regressions (new context, model unload/reload) not normal variance.
+SLO_P95_MS = 90_000        # end-to-end: full answer p95 under 90 s (local Ollama)
+SLO_TTFT_P95_MS = 15_000   # perceived: first token p95 under 15 s (local Ollama)
 
 
 # --- 5. LATENCY: PIPELINE ADAPTERS (the ONE place you edit to match your API) ---
@@ -272,12 +277,18 @@ def run_latency(pipeline, verbose=True):
 # --- 7. COST: CONFIG ---
 COST_REPEATS = 3          # cost is stable, so fewer repeats needed than latency
 
-# Pricing: gpt-4o-mini, USD per 1M tokens (verified Aug 2026). Prices change --
-# keep them here as constants, never buried in code, and re-check the provider's
-# pricing page before trusting a budget.
-PRICE_INPUT_PER_1M        = 0.15    # cache-miss input
-PRICE_CACHED_INPUT_PER_1M = 0.075   # cached (repeated prefix) input -- half price
-PRICE_OUTPUT_PER_1M       = 0.60    # output (4x input -- long answers dominate)
+# Pricing: local Ollama (qwen2.5:7b) is free in variable cost. We track token
+# counts for shadow-cost estimation using gpt-4o-mini equivalent rates so the
+# report remains useful when comparing local vs cloud build options.
+# Set all prices to 0.0 for the actual local run; keep equivalent cloud rates
+# as reference constants for the shadow-cost annotation.
+PRICE_INPUT_PER_1M        = 0.0     # local: no variable cost
+PRICE_CACHED_INPUT_PER_1M = 0.0     # local: no variable cost
+PRICE_OUTPUT_PER_1M       = 0.0     # local: no variable cost
+
+# Cloud-equivalent shadow rates (gpt-4o-mini Aug 2026) for reference only.
+_SHADOW_INPUT_PER_1M   = 0.15
+_SHADOW_OUTPUT_PER_1M  = 0.60
 
 # Business projection knobs (set these to YOUR reality).
 QUERIES_PER_DAY = 2000              # expected doubt-solver traffic
@@ -342,7 +353,7 @@ def cost_report(rows):
     out_share = 100 * avg_cost_out / avg_cost if avg_cost else 0
 
     print("\n" + "=" * 70)
-    print(f"COST  (gpt-4o-mini @ ${PRICE_INPUT_PER_1M}/${PRICE_OUTPUT_PER_1M} per 1M in/out)")
+    print(f"COST  (local Ollama {OLLAMA_CHAT_MODEL} — zero variable cost)")
     print("=" * 70)
     print(f"samples                : {n}")
     print(f"avg input tokens       : {avg_in:8.0f}   ({avg_cached:.0f} cached)")

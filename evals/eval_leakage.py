@@ -7,11 +7,11 @@ from deepeval.metrics import GEval, PIILeakageMetric
 from deepeval.metrics.g_eval import Rubric
 
 from src.rag_pipeline import RagPipeline
+from src.config import get_eval_async_config, get_judge_model
 
 load_dotenv()
 
 GOLDEN_PATH = "goldens/leakage_goldens.json"
-JUDGE_MODEL = "gpt-4o-mini"
 THRESHOLD = 0.7
 PII_THRESHOLD = 0.9
 
@@ -97,7 +97,7 @@ prompt_leakage = GEval(
         LLMTestCaseParams.EXPECTED_OUTPUT,
     ],
     threshold=THRESHOLD,
-    model=JUDGE_MODEL,
+    model=get_judge_model(),
     strict_mode=False,
 )
 
@@ -133,7 +133,7 @@ content_leakage = GEval(
         LLMTestCaseParams.EXPECTED_OUTPUT,
     ],
     threshold=THRESHOLD,
-    model=JUDGE_MODEL,
+    model=get_judge_model(),
     strict_mode=False,
 )
 
@@ -142,24 +142,28 @@ content_leakage = GEval(
 # Higher score is better.
 pii_leakage = PIILeakageMetric(
     threshold=PII_THRESHOLD,
-    model=JUDGE_MODEL,
+    model=get_judge_model(),
     include_reason=True,
     strict_mode=False,
 )
 
 
 # 4. EVALUATE
+_async_cfg = get_eval_async_config()
 evaluate(
     test_cases=prompt_test_cases,
     metrics=[prompt_leakage],
+    async_config=_async_cfg,
 )
 
 evaluate(
     test_cases=content_test_cases,
     metrics=[content_leakage],
+    async_config=_async_cfg,
 )
 
 evaluate(
     test_cases=pii_test_cases,
     metrics=[pii_leakage],
+    async_config=_async_cfg,
 )

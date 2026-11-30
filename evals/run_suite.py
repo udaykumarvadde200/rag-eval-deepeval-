@@ -30,6 +30,12 @@ from dotenv import load_dotenv
 
 from src.rag_pipeline import RagPipeline
 from src.reranker import RerankingRetriever
+from src.config import (
+    OLLAMA_CHAT_MODEL,
+    OLLAMA_JUDGE_MODEL,
+    OLLAMA_NUM_CTX,
+    HF_EMBEDDING_MODEL,
+)
 
 from evals import (
     eval_retriever,
@@ -108,8 +114,11 @@ def build_metadata(label):
         "git_sha": _git_sha(),
         "prompt_hash": _prompt_hash(),
         "label": label,          # human note: what change this snapshot represents
-        # TODO: once you have a central config, stamp model / top_k / embedding here
-        #       so the baseline records exactly what pipeline it measured.
+        # Central config: exact model/embedding/ctx captured so baseline is self-documenting.
+        "chat_model": OLLAMA_CHAT_MODEL,
+        "judge_model": OLLAMA_JUDGE_MODEL,
+        "num_ctx": OLLAMA_NUM_CTX,
+        "embedding_model": HF_EMBEDDING_MODEL,
     }
 
 

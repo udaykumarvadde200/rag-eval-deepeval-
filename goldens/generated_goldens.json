@@ -1,0 +1,62 @@
+[
+  {
+    "id": "gen_001",
+    "query": "How does running an eval suite on an application ensure its functionality post-updates?",
+    "ideal_answer": "Running an eval suite on an application post-updates ensures functionality by identifying any new issues or regressions introduced by the updates. Regression testing, as mentioned, involves re-running the eval suite to check if existing functionalities remain intact and new functionalities work as expected.",
+    "source": "Session 8"
+  },
+  {
+    "id": "gen_002",
+    "query": "How do workflow and application-level evaluations ensure a multi-turn chatbot's performance and cost efficiency?",
+    "ideal_answer": "Workflow-level evaluations ensure that each step in the multi-turn chatbot process functions correctly, while application-level evaluations check overall performance metrics such as latency, token costs, and first-token response time. Both are crucial for maintaining performance and cost efficiency.",
+    "source": "Session 2"
+  },
+  {
+    "id": "gen_003",
+    "query": "Evaluate how varying outputs for the same input reflect LLMs' dynamic nature.",
+    "ideal_answer": "Varying outputs for the same input reflect LLMs' dynamic nature by showcasing their adaptability and reliance on current data. Each user or time period may receive different answers, all of which can be correct depending on the context and information available at the time. This contrasts with traditional software, which aims for consistent, predictable outputs for the same input. The dynamic nature of LLMs introduces challenges in evaluation and consistency, highlighting the need for robust testing and updating mechanisms.",
+    "source": "Session 1"
+  },
+  {
+    "id": "gen_004",
+    "query": "How do Model evals assist in choosing between hosting your own LLM or using existing APIs?",
+    "ideal_answer": "Model evals assist in choosing between hosting your own LLM or using existing APIs by providing insights into the safety and reliability of the model. They help determine if the LLM is hallucinating and assess its safety for deployment. Based on these evaluations, you can decide whether to host your own model, use existing APIs, or opt for an open-source model like DeepSeq, considering factors such as cost, power, and capabilities.",
+    "source": "Session 4"
+  },
+  {
+    "id": "gen_005",
+    "query": "How does LLM as a judge evaluator function behind the scenes to detect PII leakage, prompt injection, code injection, toxicity, bias, and fairness in the evaluation pipeline?",
+    "ideal_answer": "Behind the scenes, the LLM as a judge evaluator functions by analyzing content for various issues:\n- PII leakage: Detects potential exposure of personal information.\n- Prompt injection: Identifies malicious or unintended prompts.\n- Code injection: Checks for harmful or unauthorized code snippets.\n- Toxicity: Assesses for offensive or harmful language.\n- Bias and fairness: Evaluates for equitable treatment of different groups.",
+    "source": "Session 3"
+  },
+  {
+    "id": "gen_006",
+    "query": "Explain non-blocking and queryable logging ensuring no latency increase and using observability tools.",
+    "ideal_answer": "Non-blocking logging ensures that logging operations do not increase latency, allowing the chat bot to function smoothly while data is being logged. Queryable logging means the stored data can be accessed and analyzed using tools like Langsmith, ensuring durability and providing insights without impacting performance.",
+    "source": "Session 3"
+  },
+  {
+    "id": "gen_007",
+    "query": "Who created the golden dataset according to the documents?",
+    "ideal_answer": "According to the documents, the golden dataset was created by humans.",
+    "source": "Session 2"
+  },
+  {
+    "id": "gen_008",
+    "query": "Compare the potential failures in an application when both retriever and generator are working properly, focusing on scenarios beyond their proper functioning.",
+    "ideal_answer": "When both the retriever and generator are working properly, potential failures in an application can arise from:\n\n1. **Relevance of Retrieved Documents**: Even if the retriever fetches the top 5 most relevant documents (K=5), the information within these documents might not be accurate or up-to-date, leading to incorrect responses from the generator.\n\n2. **Generator's Understanding and Response Quality**: The generator might struggle with complex queries, ambiguous language, or require additional context that wasn't provided by the retriever, even if the retrieved documents are relevant.\n\n3. **Integration Issues**: Problems might occur at the integration level, such as data format mismatches, latency issues, or bugs in the pipeline that handle the interaction between the retriever and generator.\n\n4. **User Intent Misinterpretation**: The system might fail to correctly interpret the user's intent, especially in cases of ambiguous or complex queries, leading to irrelevant or incorrect answers.\n\n5. **External Data Sources**: If the application relies on external data sources, issues such as data availability, consistency, or changes in external APIs can affect the application's performance.\n\n6. **Scalability and Performance**: As the volume of data or user queries increases, the system might face performance bottlenecks, leading to delays or failures in response generation.",
+    "source": "Session 2"
+  },
+  {
+    "id": "gen_009",
+    "query": "What specific topics, such as multi-agent architecture or graph databases, will be covered in next month's workshop?",
+    "ideal_answer": "Next month's workshop will cover multi-agent architecture and basic code applications, including an introduction to graph databases, though advanced graph database topics like graph RAG have already been covered.",
+    "source": "Session 8"
+  },
+  {
+    "id": "gen_010",
+    "query": "How is routing handled for simple complexity questions in the discussion team process?",
+    "ideal_answer": "Simple complexity questions are sent to an LLM that handles routing based on the complexity of the question, without requiring reasoning. This approach helps maintain efficiency and reduces latency compared to having a reasoning model handle each query.",
+    "source": "Session 7"
+  }
+]

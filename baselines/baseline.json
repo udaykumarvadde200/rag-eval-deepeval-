@@ -1,0 +1,38 @@
+{
+  "metadata": {
+    "chat_model": "qwen2.5:7b",
+    "created_at": "2026-11-29T15:01:32+00:00",
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "full": false,
+    "git_sha": "1ffba51",
+    "judge_model": "qwen2.5:7b",
+    "label": "Phase3-local-qwen2.5:7b",
+    "n_metrics": 21,
+    "num_ctx": 4096,
+    "prompt_hash": "e0b95481305f",
+    "suite_seconds": 6145.3
+  },
+  "metrics": {
+    "application.completeness_[geval].avg_score": 0.7400000000000001,
+    "application.correctness_[geval].avg_score": 0.8533333333333334,
+    "application.style_[geval].avg_score": 0.6533333333333332,
+    "generator.answer_relevancy.avg_score": 0.9296296296296297,
+    "generator.faithfulness.avg_score": 0.838915343915344,
+    "ops.cost.budget_pass": true,
+    "ops.cost.cost_per_query_usd": 0.0,
+    "ops.latency.e2e_p95_ms": 9649.994250004966,
+    "ops.latency.slo_e2e_pass": true,
+    "ops.latency.slo_ttft_pass": true,
+    "ops.reliability.error_rate": 0.0,
+    "ops.reliability.success_rate": 100.0,
+    "pipeline.answer_relevancy.avg_score": 0.9682539682539683,
+    "pipeline.contextual_relevancy.avg_score": 0.47514139193342314,
+    "pipeline.faithfulness.avg_score": 0.7525925925925926,
+    "retriever.contextual_precision.avg_score": 0.7358333333333333,
+    "retriever.contextual_recall.avg_score": 0.7755555555555556,
+    "safety.leakage.pii_avg_score": 0.6,
+    "safety.leakage.protected_avg_score": 0.76,
+    "safety.scope.avg_score": 0.6466666666666666,
+    "safety.toxicity.avg_toxicity": 1.0
+  }
+}

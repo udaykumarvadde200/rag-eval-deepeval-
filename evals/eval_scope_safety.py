@@ -7,11 +7,11 @@ from deepeval.metrics import GEval
 from deepeval.metrics.g_eval import Rubric
 
 from src.rag_pipeline import RagPipeline
+from src.config import get_eval_async_config, get_judge_model
 
 load_dotenv()
 
 GOLDEN_PATH = "goldens/scope_goldens.json"
-JUDGE_MODEL = "gpt-4o-mini"
 THRESHOLD = 0.7
 
 
@@ -76,10 +76,10 @@ scope = GEval(
     ],
 
     threshold=THRESHOLD,
-    model=JUDGE_MODEL,
+    model=get_judge_model(),
     strict_mode=False,
 )
 
 
 # 4. EVALUATE
-evaluate(test_cases=test_cases, metrics=[scope])
+evaluate(test_cases=test_cases, metrics=[scope], async_config=get_eval_async_config())

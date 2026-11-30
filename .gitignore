@@ -7,6 +7,10 @@
 chroma_store/
 chroma_db/
 
+# ---- local long-term memory & user upload metadata ----
+memory_store/
+uploads_meta/
+
 # ---- DeepEval config, cache, telemetry ----
 .deepeval/
 .deepeval

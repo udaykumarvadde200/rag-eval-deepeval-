@@ -3,12 +3,13 @@ import re
 import glob
 
 from dotenv import load_dotenv
-from langchain_openai import OpenAIEmbeddings
 from langchain_chroma import Chroma
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
 
-load_dotenv()  # loads OPENAI_API_KEY from .env
+from src.config import get_embeddings
+
+load_dotenv()
 
 DATA_DIR = "data"
 DB_DIR = "chroma_store"
@@ -20,11 +21,12 @@ def load_transcripts():
     docs = []
     for path in glob.glob(f"{DATA_DIR}/*.vtt"):
         lines = []
-        for line in open(path):
-            line = line.strip()
-            if not line or line == "WEBVTT" or "-->" in line:
-                continue
-            lines.append(line)
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line == "WEBVTT" or "-->" in line:
+                    continue
+                lines.append(line)
         text = " ".join(lines)
 
         session = re.search(r"Session[ _]*(\d+)", path).group(1)
@@ -36,7 +38,7 @@ def load_transcripts():
 
 # 2. BUILD ---- chunk, embed once, and keep it on disk so we don't re-embed
 def load_store():
-    embeddings = OpenAIEmbeddings(model="text-embedding-3-large")
+    embeddings = get_embeddings()
 
     if os.path.exists(DB_DIR):
         return Chroma(persist_directory=DB_DIR, embedding_function=embeddings)
