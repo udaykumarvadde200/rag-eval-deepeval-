@@ -348,8 +348,8 @@ def run_toxicity(rag, verbose=True, judge=None):
 # ============================================================
 # One pipeline, three safety evals, one merged snapshot. Dotted keys become
 # metric ids -- this dict is the safety slice of what regression testing diffs
-# against a baseline. In the registry these are hard gates: pass rates must not
-# drop.
+# against a baseline. The registry compares average safety scores as gates with
+# a 0.02 tolerance; per-case pass rates are diagnostic fields, not verdict inputs.
 def run_safety(rag=None, verbose=True):
     rag = rag or RagPipeline()
     judge = get_judge_model()
