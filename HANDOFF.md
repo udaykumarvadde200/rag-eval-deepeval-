@@ -45,12 +45,12 @@
    - Tracing (`@traceable` already on `RagPipeline` and `RerankingRetriever`) for latency and token usage.
    - Optional custom model pricing in LangSmith for shadow cost estimates.
    - Update `evals/eval_online.py` to use local DeepEval Ollama judge and add **`ToxicityMetric`** feedback alongside `faithfulness`, `answer_relevancy`, and `contextual_relevancy`.
-3. **Full Offline DeepEval Suite (14 Judge Metrics + 3 Ops Dimensions):**
+3. **Full Offline DeepEval Suite (21 tracked snapshot metrics):** The suite evaluates 14 judge-based quality/safety metrics and 7 decision-relevant operational fields across latency, cost, and reliability. This is the default compact snapshot; `--full` also stores informational distribution fields.
    - Retriever: `ContextualRecallMetric`, `ContextualPrecisionMetric`
    - Generator (isolated): `FaithfulnessMetric`, `AnswerRelevancyMetric`
    - Pipeline RAG Triad: `ContextualRelevancyMetric`, `FaithfulnessMetric`, `AnswerRelevancyMetric`
    - Application (G-Eval): `Correctness`, `Completeness`, `Style`
-   - Safety Gates: `Scope Adherence`, `Protected Information Leakage`, `PIILeakageMetric`, `ToxicityMetric`
+   - Safety evaluation: `Scope Adherence`, `Protected Information Leakage`, `PIILeakageMetric`, `ToxicityMetric`; the regression registry compares their average scores with direction-aware tolerances (not per-case pass-rate gates).
    - Operational: Latency (local-calibrated SLOs), Cost/Tokens, Reliability
 4. **Local Regression Testing:**
    - Calibrate noise tolerances in `evals/metric_registry.py` by measuring run-to-run variance on the local judge.
@@ -76,7 +76,7 @@
 - Operational & UI details:
   - `evals/eval_ops.py` imports `prompt, llm` from `src.generator` for `measured_chain = prompt | llm` and reads `msg.usage_metadata`; latency SLOs are `SLO_P95_MS = 3000`, `SLO_TTFT_P95_MS = 1200`.
   - `evals/eval_retriever.py` logs `"top_k": 3` in `hyperparameters` even though `RerankingRetriever` defaults to `top_k=5`.
-  - **Known golden dataset mismatch:** `data/` contains Sessions 1–8 (`YT Sandbox   LLM Evals Session 1..8.vtt`), while `goldens/retriever_goldens.json` rows `g011`–`g015` cite `"source": "Session 9"`.
+  - **Known golden dataset provenance gap:** `data/` contains Sessions 1–8 (`YT Sandbox   LLM Evals Session 1..8.vtt`), while `goldens/retriever_goldens.json` rows `g011`–`g015` cite `"source": "Session 9"`.
 
 ---
 
