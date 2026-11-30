@@ -46,6 +46,7 @@ from evals import (
     eval_ops,
 )
 from evals.metric_registry import rule_for
+from evals.validate_goldens import goldens_hash
 
 load_dotenv()
 
@@ -113,6 +114,7 @@ def build_metadata(label):
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "git_sha": _git_sha(),
         "prompt_hash": _prompt_hash(),
+        "goldens_hash": goldens_hash(),
         "label": label,          # human note: what change this snapshot represents
         # Central config: exact model/embedding/ctx captured so baseline is self-documenting.
         "chat_model": OLLAMA_CHAT_MODEL,

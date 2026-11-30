@@ -25,3 +25,7 @@ dependencies = [
     "sentence-transformers>=5.7.0",
     "streamlit>=1.40.0",
 ]
+
+[tool.pytest.ini_options]
+addopts = "-p no:deepeval"
+asyncio_default_fixture_loop_scope = "function"
