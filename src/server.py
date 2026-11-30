@@ -105,6 +105,7 @@ class ChatRequest(BaseModel):
     history: list[dict[str, Any]] | None = None
     scope: Literal["all", "course", "uploads"] = "all"
     stream: bool = True
+    structured: bool = False
 
 
 app = FastAPI(title="LLM Evals TA")
@@ -252,6 +253,25 @@ async def chat(body: ChatRequest, user: dict[str, Any] = Depends(require_user)):
 
     if not body.stream:
         started = time.perf_counter()
+        if body.structured:
+            result = await run_in_threadpool(
+                rag.invoke_structured,
+                query,
+                body.history,
+                user_id,
+                True,
+                body.scope,
+                langsmith_extra={"metadata": {"user_id": user_id, "scope": body.scope, "structured": True}},
+            )
+            latency = time.perf_counter() - started
+            return {
+                "answer": result["answer"],
+                "structured": result["structured"],
+                "context": result["context"],
+                "latency": latency,
+                "ttft": None,
+            }
+
         result = await run_in_threadpool(
             rag.invoke,
             query,
@@ -275,10 +295,42 @@ async def chat(body: ChatRequest, user: dict[str, Any] = Depends(require_user)):
         with trace(
             "RagPipeline",
             run_type="chain",
-            inputs={"query": query, "scope": body.scope},
-            metadata={"user_id": user_id, "scope": body.scope},
+            inputs={"query": query, "scope": body.scope, "structured": body.structured},
+            metadata={"user_id": user_id, "scope": body.scope, "structured": body.structured},
         ) as ls_run:
             try:
+                if body.structured:
+                    result = await run_in_threadpool(
+                        rag.invoke_structured,
+                        query,
+                        body.history,
+                        user_id,
+                        True,
+                        body.scope,
+                    )
+                    yield _sse(
+                        "meta",
+                        {
+                            "context": result["context"],
+                            "small_talk": False,
+                        },
+                    )
+                    yield _sse("structured", result["structured"])
+                    ttft = time.perf_counter() - started
+                    yield _sse("token", {"text": result["answer"]})
+                    latency = time.perf_counter() - started
+                    ls_run.end(
+                        outputs={
+                            "query": query,
+                            "rewritten_query": result.get("rewritten_query", query),
+                            "context": result["context"],
+                            "answer": result["answer"],
+                            "structured": result["structured"],
+                        }
+                    )
+                    yield _sse("done", {"latency": latency, "ttft": ttft})
+                    return
+
                 prepared, token_iter = await run_in_threadpool(
                     rag.stream,
                     query,
@@ -319,6 +371,34 @@ async def chat(body: ChatRequest, user: dict[str, Any] = Depends(require_user)):
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@app.post("/api/chat/structured")
+async def chat_structured(body: ChatRequest, user: dict[str, Any] = Depends(require_user)):
+    """Dedicated endpoint returning a Claude-style StructuredAnswer JSON payload."""
+    query = body.query.strip()
+    if not query:
+        raise HTTPException(status_code=400, detail="Empty query")
+
+    user_id = user["id"]
+    rag = await run_in_threadpool(_get_pipeline)
+    started = time.perf_counter()
+    result = await run_in_threadpool(
+        rag.invoke_structured,
+        query,
+        body.history,
+        user_id,
+        True,
+        body.scope,
+        langsmith_extra={"metadata": {"user_id": user_id, "scope": body.scope, "structured": True}},
+    )
+    latency = time.perf_counter() - started
+    return {
+        "answer": result["answer"],
+        "structured": result["structured"],
+        "context": result["context"],
+        "latency": latency,
+    }
 
 
 if __name__ == "__main__":

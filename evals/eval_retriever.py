@@ -56,9 +56,10 @@ def run(retriever):
         hyperparameters={
             "retriever": "reranker",          # vs "reranked" when you swap it in
             "embedding_model": HF_EMBEDDING_MODEL,
-            "chunk_size": 1000,
-            "chunk_overlap": 150,
+            "chunk_size": 400,
+            "chunk_overlap": 80,
             "top_k": getattr(retriever, "top_k", 5),
+            "fetch_k": getattr(retriever, "fetch_k", 20),
             "judge_model": OLLAMA_JUDGE_MODEL,
             "golden_set": GOLDEN_PATH,
         },

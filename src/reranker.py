@@ -7,7 +7,7 @@ CROSS_ENCODER = RERANKER_MODEL
 
 
 class RerankingRetriever:
-    def __init__(self, fetch_k=10, top_k=5, model_name=None):
+    def __init__(self, fetch_k=20, top_k=6, model_name=None):
         self.store = load_store()
         self.reranker = CrossEncoder(model_name or CROSS_ENCODER)
         self.fetch_k = fetch_k   # how many the bi-encoder brings back (over-retrieve)

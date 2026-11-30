@@ -35,6 +35,7 @@ from src.config import (
     OLLAMA_JUDGE_MODEL,
     OLLAMA_NUM_CTX,
     HF_EMBEDDING_MODEL,
+    RERANKER_MODEL,
 )
 
 from evals import (
@@ -121,6 +122,7 @@ def _prompt_hash():
 
 
 def build_metadata(label):
+    from src.retriever import CHUNK_SIZE, CHUNK_OVERLAP
     return {
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "git_sha": _git_sha(),
@@ -133,6 +135,9 @@ def build_metadata(label):
         "judge_model": OLLAMA_JUDGE_MODEL,
         "num_ctx": OLLAMA_NUM_CTX,
         "embedding_model": HF_EMBEDDING_MODEL,
+        "reranker_model": RERANKER_MODEL,
+        "chunk_size": CHUNK_SIZE,
+        "chunk_overlap": CHUNK_OVERLAP,
     }
 
 

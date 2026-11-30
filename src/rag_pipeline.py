@@ -1,15 +1,16 @@
 from src.ingestion import UserUploadManager
 from src.reranker import RerankingRetriever
-from src.generator import generate, generate_stream
+from src.generator import generate, generate_stream, generate_structured
 from src.memory import LongTermMemoryStore, match_small_talk, rewrite_query
+from src.schemas import StructuredAnswer
 from langsmith import traceable
 
 
 class RagPipeline:
     def __init__(
         self,
-        fetch_k=10,
-        top_k=5,
+        fetch_k=20,
+        top_k=6,
         memory_dir="memory_store",
         uploads_meta_dir="uploads_meta",
     ):
@@ -157,3 +158,50 @@ class RagPipeline:
             long_term_memory=prepared["long_term_memory"],
         )
         return prepared, token_iter
+
+    @traceable(run_type="chain", name="RagPipelineStructured")
+    def invoke_structured(
+        self,
+        query: str,
+        history: list[dict] | None = None,
+        user_id: str | None = None,
+        use_ltm: bool = False,
+        scope: str = "course",
+    ) -> dict:
+        """Run retrieval + memory and return a StructuredAnswer payload."""
+        prepared = self.prepare(
+            query, history=history, user_id=user_id, use_ltm=use_ltm, scope=scope
+        )
+        if prepared["small_talk_answer"] is not None:
+            structured = StructuredAnswer(
+                answer=prepared["small_talk_answer"],
+                key_takeaways=[],
+                citations=[],
+                follow_up_questions=[
+                    "What is the difference between online and offline evals?",
+                    "How does the RAG Triad measure faithfulness and relevancy?",
+                ],
+                abstained=False,
+                confidence="high",
+            )
+            return {
+                "query": query,
+                "rewritten_query": query,
+                "context": [],
+                "structured": structured.model_dump(),
+                "answer": structured.answer,
+            }
+
+        structured = generate_structured(
+            query,
+            prepared["context"],
+            history=history,
+            long_term_memory=prepared["long_term_memory"],
+        )
+        return {
+            "query": query,
+            "rewritten_query": prepared["rewritten_query"],
+            "context": prepared["context"],
+            "structured": structured.model_dump(),
+            "answer": structured.answer,
+        }

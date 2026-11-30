@@ -616,6 +616,78 @@
     .bubble p:last-child { margin-bottom: 0; }
     .bubble ul, .bubble ol { margin: 6px 0 10px 20px; padding: 0; }
     .bubble li { margin-bottom: 4px; }
+
+    /* Claude-style structured answer sections */
+    .structured-panel {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .structured-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+    .confidence-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .confidence-high { background: rgba(52, 211, 153, 0.14); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); }
+    .confidence-medium { background: rgba(251, 191, 36, 0.14); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); }
+    .confidence-low { background: rgba(248, 113, 113, 0.14); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.3); }
+    .takeaways-box ul {
+      margin: 4px 0 0 18px;
+      padding: 0;
+      color: var(--text);
+    }
+    .takeaways-box li { margin-bottom: 3px; }
+    .citations-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .citation-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .citation-chip strong { color: #c7d2fe; }
+    .followup-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .followup-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .followup-btn:hover {
+      border-color: var(--accent);
+      background: var(--surface-3);
+    }
+
     .bubble code {
       background: rgba(255, 255, 255, 0.08);
       padding: 2px 6px;
@@ -855,6 +927,10 @@
             <input type="checkbox" id="sourcesToggle" checked />
             <span>Show sources</span>
           </label>
+          <label class="sources-toggle" title="Return Claude-style structured takeaways, citations, and follow-ups">
+            <input type="checkbox" id="structuredToggle" />
+            <span>Structured</span>
+          </label>
         </div>
       </header>
 
@@ -1086,6 +1162,22 @@
       });
     }
 
+    function renderStructuredPanel(s) {
+      if (!s) return "";
+      const conf = (s.confidence || "medium").toLowerCase();
+      const badge = `<span class="confidence-badge confidence-${esc(conf)}">${esc(conf)} confidence</span>`;
+      const takeaways = (s.key_takeaways && s.key_takeaways.length)
+        ? `<div class="takeaways-box"><div class="structured-head">Key Takeaways</div><ul>${s.key_takeaways.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`
+        : "";
+      const citations = (s.citations && s.citations.length)
+        ? `<div class="citations-list"><div class="structured-head">Citations</div>${s.citations.map((c) => `<div class="citation-chip"><strong>[Source ${Number(c.source_index)}]</strong> ${esc(c.quote || "")}</div>`).join("")}</div>`
+        : "";
+      const followups = (s.follow_up_questions && s.follow_up_questions.length)
+        ? `<div><div class="structured-head" style="margin-bottom:6px;">Follow-up Questions</div><div class="followup-list">${s.follow_up_questions.map((q) => `<button type="button" class="followup-btn" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`
+        : "";
+      return `<div class="structured-panel"><div class="structured-head">Structured Summary ${badge}</div>${takeaways}${citations}${followups}</div>`;
+    }
+
     function renderMessages() {
       const chat = activeChat();
       const messagesEl = el("messages");
@@ -1115,7 +1207,7 @@
           return `<div class="msg-row user"><div class="bubble">${formatMarkdown(m.content)}</div></div>`;
         }
         const bubbleBody = m.content
-          ? formatMarkdown(m.content)
+          ? formatMarkdown(m.content) + renderStructuredPanel(m.structured)
           : `<div class="typing-dots"><span></span><span></span><span></span></div>`;
         const abstained = m.content.trim() === ABSTENTION
           ? `<div class="abstention-note">This topic isn't covered in the course transcripts.</div>`
@@ -1144,6 +1236,10 @@
             ${sourcesHtml}
           </div>`;
       }).join("");
+
+      messagesEl.querySelectorAll(".followup-btn").forEach((btn) => {
+        btn.addEventListener("click", () => sendMessage(btn.dataset.q));
+      });
 
       messagesEl.querySelectorAll(".copy-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
@@ -1191,7 +1287,8 @@
             query,
             history: priorHistory,
             scope: el("scopeSelect").value,
-            stream: true
+            stream: true,
+            structured: el("structuredToggle").checked
           })
         });
 
@@ -1222,6 +1319,8 @@
             const data = JSON.parse(dataStr);
             if (event === "meta") {
               assistantMsg.context = data.context || [];
+            } else if (event === "structured") {
+              assistantMsg.structured = data;
             } else if (event === "token") {
               assistantMsg.content += data.text || "";
               const bubbles = el("messages").querySelectorAll(".msg-row.assistant .bubble");

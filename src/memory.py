@@ -27,6 +27,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langsmith import traceable
 
 from src.config import get_chat_llm
+from src.schemas import LtmExtraction
 
 DEFAULT_MEMORY_DIR = Path("memory_store")
 
@@ -322,26 +323,40 @@ class LongTermMemoryStore:
             return existing
 
         active_llm = llm or get_chat_llm()
-        chain = _LTM_EXTRACT_PROMPT | active_llm | StrOutputParser()
-        raw = chain.invoke(
-            {
-                "existing_profile": json.dumps(
-                    {
-                        "preferences": existing["preferences"],
-                        "topics_explored": existing["topics_explored"],
-                        "weak_areas": existing["weak_areas"],
-                    },
-                    ensure_ascii=False,
-                ),
-                "chat_history": chat_text,
-            }
-        )
+        prompt_inputs = {
+            "existing_profile": json.dumps(
+                {
+                    "preferences": existing["preferences"],
+                    "topics_explored": existing["topics_explored"],
+                    "weak_areas": existing["weak_areas"],
+                },
+                ensure_ascii=False,
+            ),
+            "chat_history": chat_text,
+        }
 
-        try:
-            parsed = _parse_json_object(raw)
-        except Exception:
-            # Safe fallback: do not corrupt existing profile if JSON parsing fails
-            return existing
+        parsed: dict[str, Any] | None = None
+        if hasattr(active_llm, "with_structured_output"):
+            try:
+                structured_llm = active_llm.with_structured_output(LtmExtraction)
+                extracted = (_LTM_EXTRACT_PROMPT | structured_llm).invoke(prompt_inputs)
+                if isinstance(extracted, LtmExtraction):
+                    parsed = extracted.model_dump()
+                elif isinstance(extracted, dict):
+                    parsed = LtmExtraction.model_validate(extracted).model_dump()
+            except NotImplementedError:
+                parsed = None
+            except Exception:
+                return existing
+
+        if parsed is None:
+            chain = _LTM_EXTRACT_PROMPT | active_llm | StrOutputParser()
+            raw = chain.invoke(prompt_inputs)
+            try:
+                parsed = _parse_json_object(raw)
+            except Exception:
+                # Safe fallback: do not corrupt existing profile if JSON parsing fails
+                return existing
 
         merged = {
             "preferences": list(parsed.get("preferences", [])) or existing["preferences"],
