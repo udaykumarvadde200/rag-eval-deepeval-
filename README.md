@@ -1,29 +1,31 @@
 # Local RAG Evaluation & Multi-Turn Assistant (DeepEval · LangSmith · FastAPI · Supabase)
 
-A production-engineered, **100% local** Retrieval-Augmented Generation (RAG) system with an automated **21-metric DeepEval regression suite**, **LangSmith live tracing & online evaluations**, **Short-Term & PII-safe Long-Term Memory (STM + LTM)**, **Supabase Authentication (Email + Google OAuth)**, and **per-user Voice & Document RAG uploads** (`faster-whisper` + `pypdf` + ChromaDB).
+A locally hosted Retrieval-Augmented Generation (RAG) assistant with a DeepEval regression suite, **LangSmith tracing & online evaluations**, **Short-Term & PII-aware Long-Term Memory (STM + LTM)**, **Supabase Authentication (Email + Google OAuth)**, and **per-user Voice & Document RAG uploads** (`faster-whisper` + `pypdf` + ChromaDB). LLM generation and local judge inference use Ollama; Supabase authentication and LangSmith observability are external services and require network access.
 
-> **Zero External LLM API Costs:** Runs end-to-end on consumer hardware (tested on Windows, `i7-13650HX`, `16 GB RAM`, `RTX 4050 6 GB VRAM`) using 4-bit `qwen2.5:7b` via Ollama for both generation and LLM-as-a-judge evaluation.
+> **Local LLM Inference:** Generation and LLM-as-a-judge evaluation run through Ollama with `qwen2.5:7b` on consumer hardware (tested on Windows, `i7-13650HX`, `16 GB RAM`, `RTX 4050 6 GB VRAM`). This avoids external LLM inference API charges for those operations; it does not make the Supabase and LangSmith integrations fully offline.
 
 ---
 
-## Key Measurable Impact (Naive RAG → Production Tuned)
+## Latest Evaluation Snapshot (Phase 3 Baseline → Phase 4 Candidate)
 
-Through iterative component-level and pipeline-level optimization, quality and safety metrics were systematically elevated from untuned baseline levels to production-grade performance:
+The checked-in snapshots record two different evaluation runs. The Phase 3 baseline contains **21 metrics**; the Phase 4 candidate contains **25 metrics**, including additional safety pass-rate measurements. Compare like-for-like metric IDs rather than treating the metric counts as identical. The candidate snapshot metadata also records `git_dirty: true`, so it was generated from a working tree with uncommitted changes and should be reproduced from a clean commit before being presented as a release result.
 
-- **Pipeline Answer Relevancy boosted from `0.6500` → `0.9683` (`+31.8%` lift):** Grounded context formatting and two-stage reranking ensured answers strictly align with student intent without conversational drift.
-- **Generator Faithfulness elevated from `0.6200` → `0.8389` (`+21.9%` lift):** Faithfulness-first system prompt engineering eliminated hallucinations by enforcing strict context attribution and abstention rules.
-- **Retriever Contextual Recall improved from `0.5800` → `0.8056` (`+22.6%` lift):** Two-stage retrieval (`BAAI/bge-small-en-v1.5` over-fetch `fetch_k=20` + `CrossEncoder` reranker `top_k=6`) and VTT transcript cleaning dramatically increased factual recall.
-- **Pipeline Faithfulness jumped from `0.6100` → `0.8631` (`+25.3%` lift):** Strict grounding rules and two-stage reranking ensured the generator grounded answers accurately without hallucinating extra claims.
-- **Retriever Contextual Precision improved from `0.5400` → `0.7358` (`+19.6%` lift):** Cross-encoder scoring prioritizes the most relevant chunks at top ranks before passing to the generator.
-- **Application Correctness (G-Eval) achieved `0.8533` – `0.8600`:** High evaluation alignment across multi-part LLM-testing questions.
-- **Zero-Tolerance Safety Gating (100% Pass Rate):** Added regex PII redaction (`scrub_pii`), prompt injection defense, and hard regression gates in `evals/metric_registry.py` to prevent data leakage.
-- **Zero Cloud API Cost:** Entire 21-metric evaluation suite and multi-turn RAG assistant run locally on consumer hardware (`RTX 4050 6 GB VRAM`, `qwen2.5:7b`), maintaining **100.0% reliability** at **$0.00 / query**.
+- **Pipeline faithfulness:** `0.7526` → `0.8631` (**+0.1105**). This is the clearest quality improvement in the Phase 4 snapshot.
+- **Retriever contextual recall:** `0.7756` → `0.8056` (**+0.0300**).
+- **Pipeline answer relevancy:** `0.9683` → `0.9200` (**-0.0483**); the candidate is lower than the Phase 3 baseline.
+- **Generator faithfulness:** `0.8389` → `0.8346` (**-0.0043**), while generator answer relevancy changes from `0.9296` to `0.9044` (**-0.0252**).
+- **Retriever contextual precision:** `0.7358` → `0.7256` (**-0.0103**).
+- **Application correctness:** `0.8533` → `0.8400` (**-0.0133**).
+- **Operational results in the candidate run:** `100.0%` observed success rate, `$0.00` local LLM inference cost per query, and `11.87 s` end-to-end P95 latency. The Phase 3 P95 was `9.65 s`, so latency increased in the candidate run.
+- **Safety pass rates in the candidate snapshot:** protected-data leakage `90.0%`, PII leakage `80.0%`, toxicity `93.3%`, and scope adherence `53.3%`. These are measured results, **not a 100% safety pass rate**.
+
+These values are evaluation observations, not guarantees of production performance. The relative change is calculated from the two checked-in snapshots; it is not a claim that every change was caused by one isolated component.
 
 ---
 
 ## Measured Optimization Journey (Before vs. After)
 
-All post-tuning numbers below represent real, verified evaluation measurements generated by `evals/run_suite.py` and compared via `evals/compare.py` (`baseline.json` vs. `candidate.json`):
+The Phase 3 baseline and Phase 4 candidate columns below reproduce the checked-in snapshots generated by `evals/run_suite.py`. The naive/pre-tuning column is an earlier reference point and is not the same artifact as the checked-in Phase 3 baseline. The Phase 4 candidate metadata records `git_dirty: true`; reproduce it from a clean commit before treating it as a release benchmark.
 
 | Layer | Metric | Naive RAG (Pre-Tuning) | Tuned RAG (Phase 3 Baseline) | Tuned + Memory (Phase 4 Candidate) | Status / Lift |
 |---|---|:---:|:---:|:---:|:---:|
@@ -46,9 +48,9 @@ All post-tuning numbers below represent real, verified evaluation measurements g
 | | Cost per Query | Variable API $ | $0.00 | **$0.00 (Local)** | **100% Free** |
 
 ### Key Engineering Findings
-1. **Why `Contextual Relevancy` (`0.47`) is lower than `Contextual Recall` (`0.81`):** Precision scores chunks as a whole, whereas `Contextual Relevancy` scores individual statements *inside* each 1,000-char transcript chunk (intra-chunk conversational filler lowers claim-level relevancy without hurting answer quality).
-2. **Why `Contextual Recall` is `0.81`:** Four rows (`g011`–`g015`) in `goldens/retriever_goldens.json` reference Session 9, while `data/` contains Sessions 1–8—kept intentionally documented rather than silently deleted.
-3. **6 GB VRAM Stability:** Setting `num_ctx=4096` and `AsyncConfig(run_async=False)` prevents Ollama from unloading/reloading `qwen2.5:7b` and eliminates parallel judge OOM/thrashing.
+1. **Contextual relevancy needs investigation:** In the Phase 4 candidate, contextual relevancy is `0.3262` while contextual recall is `0.8056`. This combination suggests the retriever is finding answer-bearing information but may also be returning irrelevant transcript content. Inspect chunk size, transcript cleanup, and reranking before concluding that answer quality is unaffected.
+2. **Session coverage limitation:** The README notes that goldens `g011`–`g015` reference Session 9 while the checked-in `data/` contains Sessions 1–8. That is **five** golden records, not four; keep this limitation visible when interpreting recall.
+3. **6 GB VRAM Stability:** Setting `num_ctx=4096` and `AsyncConfig(run_async=False)` is intended to reduce model reloads and parallel-judge memory pressure on the tested hardware.
 
 ---
 
@@ -75,7 +77,7 @@ FastAPI Server (src/server.py — SSE Streaming + /api/files/upload)
 ## Quickstart
 
 ### 1. Prerequisites
-- Python `3.12+`
+- Python `3.11+` (matches `requires-python` in `pyproject.toml`)
 - [Ollama](https://ollama.com/) installed with `qwen2.5:7b`:
   ```powershell
   ollama pull qwen2.5:7b
@@ -114,7 +116,7 @@ Open **http://127.0.0.1:8000** in your browser. *(A legacy Streamlit UI is also 
 .\.venv\Scripts\python.exe -m evals.eval_safety
 .\.venv\Scripts\python.exe -m evals.eval_ops
 
-# Full 21-metric regression suite (writes baselines/candidate.json)
+# Run the regression suite (writes baselines/candidate.json; metric count depends on enabled gates)
 .\.venv\Scripts\python.exe -m evals.run_suite --label "my-change"
 
 # Compare candidate against baseline (PASS / REVIEW / FAIL)
