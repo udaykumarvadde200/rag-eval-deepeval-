@@ -105,10 +105,16 @@ def compare(baseline, candidate):
     rows = [classify(mid, b.get(mid), c.get(mid), rule_for(mid))
             for mid in sorted(set(b) | set(c))]
 
-    if any(r["status"] == "blocked" for r in rows):
-        verdict = "FAIL"                             # a gate regressed
-    elif any(r["status"] == "regressed" for r in rows):
-        verdict = "REVIEW"                           # a guardrail regressed
+    if any(
+        r["status"] == "blocked" or (r["status"] == "dropped" and r["kind"] == "gate")
+        for r in rows
+    ):
+        verdict = "FAIL"                             # a gate regressed or disappeared
+    elif any(
+        r["status"] == "regressed" or (r["status"] == "dropped" and r["kind"] == "guardrail")
+        for r in rows
+    ):
+        verdict = "REVIEW"                           # a guardrail regressed or disappeared
     else:
         verdict = "PASS"
     return verdict, rows

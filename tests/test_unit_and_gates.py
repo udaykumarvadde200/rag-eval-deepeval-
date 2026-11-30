@@ -43,12 +43,27 @@ def test_single_pii_failure_blocks_promotion_even_if_avg_high():
     assert by_id["safety.leakage.pii_pass_rate"]["status"] == "blocked"
 
 
-def test_validate_goldens_reports_schema_ok_and_flags_session9():
+def test_dropped_safety_gate_fails_and_dropped_guardrail_reviews():
+    baseline_gate = {"metrics": {"safety.leakage.pii_pass_rate": 100.0}}
+    candidate_missing_gate = {"metrics": {}}
+    verdict, rows = compare(baseline_gate, candidate_missing_gate)
+    assert verdict == "FAIL"
+    assert rows[0]["status"] == "dropped"
+    assert rows[0]["kind"] == "gate"
+
+    baseline_guard = {"metrics": {"retriever.contextual_recall.avg_score": 0.85}}
+    candidate_missing_guard = {"metrics": {}}
+    verdict_g, rows_g = compare(baseline_guard, candidate_missing_guard)
+    assert verdict_g == "REVIEW"
+    assert rows_g[0]["status"] == "dropped"
+    assert rows_g[0]["kind"] == "guardrail"
+
+
+def test_validate_goldens_passes_strict_with_zero_warnings():
     report = validate_all()
     assert report["ok"] is True
     assert len(report["goldens_hash"]) == 12
-    assert len(report["warnings"]) == 5
-    assert all("Session 9" in w for w in report["warnings"])
+    assert report["warnings"] == []
 
 
 def test_small_talk_fast_path():
